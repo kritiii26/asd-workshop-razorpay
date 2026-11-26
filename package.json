@@ -1,0 +1,28 @@
+{
+  "name": "asd-razorpay-backend",
+  "version": "1.0.0",
+  "description": "Minimal Node.js backend project with Razorpay payment and signature verification",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/unit_test.js",
+    "test:api": "node test/test_api.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "razorpay",
+    "payment-gateway",
+    "signature-verification",
+    "mvc"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "razorpay": "^2.9.5"
+  }
+}

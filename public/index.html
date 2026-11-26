@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASD Workshop 2 - Razorpay Integration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-dark: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(37, 99, 235, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.85rem 1.25rem;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status-box.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success);
+      color: #6ee7b7;
+    }
+
+    .status-box.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    .status-box.info {
+      display: block;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent);
+      color: #bae6fd;
+    }
+
+    .pre-box {
+      margin-top: 0.75rem;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #cbd5e1;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step-card {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .step-card strong {
+      display: block;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: auto;
+      padding-top: 2rem;
+    }
+  </style>
+  <!-- Razorpay Checkout Script -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">ASD Workshop 2 Assignment</div>
+      <h1>Razorpay Payment & Verification</h1>
+      <p class="subtitle">Complete Node.js backend integration with order creation and HMAC SHA-256 callback signature verification.</p>
+    </header>
+
+    <div class="flow-steps">
+      <div class="step-card">
+        <strong>1. Order Creation</strong>
+        Backend creates Razorpay order with currency & amount in paise.
+      </div>
+      <div class="step-card">
+        <strong>2. Checkout Modal</strong>
+        Client opens Razorpay gateway for customer payment.
+      </div>
+      <div class="step-card">
+        <strong>3. Verification</strong>
+        Backend verifies HMAC SHA-256 signature using secret key.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label for="amount">Payment Amount (INR ₹)</label>
+        <input type="number" id="amount" value="499" min="1" step="1" placeholder="Enter amount in Rupees">
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Customer / Receipt Note</label>
+        <input type="text" id="notes" value="ASD Student Course Enrollment" placeholder="Description or Receipt Note">
+      </div>
+
+      <button id="payBtn" class="btn">
+        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        Pay Now with Razorpay
+      </button>
+
+      <div id="statusMessage" class="status-box"></div>
+      <div id="responseDetails" class="pre-box" style="display: none;"></div>
+    </div>
+
+    <footer>
+      Application built using Node.js, Express.js MVC, and Razorpay SDK &bull; ADYPU / NST Pune
+    </footer>
+  </div>
+
+  <script>
+    const payBtn = document.getElementById('payBtn');
+    const amountInput = document.getElementById('amount');
+    const notesInput = document.getElementById('notes');
+    const statusMsg = document.getElementById('statusMessage');
+    const responseDetails = document.getElementById('responseDetails');
+
+    function showStatus(text, type, data = null) {
+      statusMsg.className = `status-box ${type}`;
+      statusMsg.textContent = text;
+      statusMsg.style.display = 'block';
+
+      if (data) {
+        responseDetails.textContent = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+        responseDetails.style.display = 'block';
+      } else {
+        responseDetails.style.display = 'none';
+      }
+    }
+
+    payBtn.addEventListener('click', async () => {
+      const amount = amountInput.value;
+      if (!amount || amount <= 0) {
+        showStatus('Please enter a valid amount greater than 0.', 'error');
+        return;
+      }
+
+      payBtn.disabled = true;
+      showStatus('1. Requesting order creation from backend (POST /api/payment/create-order)...', 'info');
+
+      try {
+        // Step 1: Fetch key ID and Create Order from backend
+        const keyRes = await fetch('/api/payment/get-key');
+        const keyData = await keyRes.json();
+        const razorpayKey = keyData.key;
+
+        const orderRes = await fetch('/api/payment/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: Number(amount),
+            currency: 'INR',
+            receipt: 'rcpt_' + Date.now(),
+          }),
+        });
+
+        const orderData = await orderRes.json();
+
+        if (!orderRes.ok || !orderData.success) {
+          throw new Error(orderData.message || 'Failed to create Razorpay order');
+        }
+
+        showStatus(`2. Order created: ${orderData.order.id}. Opening Razorpay Checkout...`, 'info', orderData.order);
+
+        // Step 2: Configure Razorpay Checkout options
+        const options = {
+          key: razorpayKey,
+          amount: orderData.order.amount,
+          currency: orderData.order.currency,
+          name: 'ASD Workshop 2',
+          description: notesInput.value || 'Project Payment Demo',
+          order_id: orderData.order.id,
+          handler: async function (response) {
+            // Step 3: Callback received - Send to backend for signature verification
+            showStatus('3. Payment authorized. Verifying callback signature on backend (POST /api/payment/verify-payment)...', 'info', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+
+            try {
+              const verifyRes = await fetch('/api/payment/verify-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+
+              const verifyData = await verifyRes.json();
+
+              if (verifyRes.ok && verifyData.success) {
+                showStatus('✓ ' + verifyData.message, 'success', verifyData);
+              } else {
+                showStatus('✗ ' + (verifyData.message || 'Verification failed'), 'error', verifyData);
+              }
+            } catch (err) {
+              showStatus('Verification request failed: ' + err.message, 'error');
+            } finally {
+              payBtn.disabled = false;
+            }
+          },
+          prefill: {
+            name: 'Student Evaluator',
+            email: 'student@example.com',
+            contact: '9999999999',
+          },
+          theme: {
+            color: '#2563eb',
+          },
+          modal: {
+            ondismiss: function () {
+              showStatus('Payment dismissed / cancelled by user.', 'error');
+              payBtn.disabled = false;
+            },
+          },
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on('payment.failed', function (response) {
+          showStatus('Payment Failed: ' + response.error.description, 'error', response.error);
+          payBtn.disabled = false;
+        });
+
+        rzp.open();
+      } catch (err) {
+        showStatus('Error: ' + err.message, 'error');
+        payBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
