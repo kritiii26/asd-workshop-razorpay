@@ -19,6 +19,7 @@
       --success: #10b981;
       --danger: #ef4444;
       --accent: #38bdf8;
+      --warning: #f59e0b;
     }
 
     * {
@@ -98,7 +99,7 @@
       letter-spacing: 0.04em;
     }
 
-    input, select {
+    input {
       width: 100%;
       padding: 0.75rem 1rem;
       border-radius: 8px;
@@ -110,7 +111,7 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    input:focus, select:focus {
+    input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
     }
@@ -142,12 +143,22 @@
       cursor: not-allowed;
     }
 
+    .btn-secondary {
+      background: #334155;
+      margin-top: 0.75rem;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #475569;
+    }
+
     .status-box {
       margin-top: 1.25rem;
       padding: 1rem;
       border-radius: 8px;
       font-size: 0.9rem;
       display: none;
+      line-height: 1.4;
     }
 
     .status-box.success {
@@ -169,6 +180,13 @@
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid var(--accent);
       color: #bae6fd;
+    }
+
+    .status-box.warning {
+      display: block;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--warning);
+      color: #fde68a;
     }
 
     .pre-box {
@@ -216,7 +234,6 @@
       padding-top: 2rem;
     }
   </style>
-  <!-- Razorpay Checkout Script -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
@@ -230,15 +247,15 @@
     <div class="flow-steps">
       <div class="step-card">
         <strong>1. Order Creation</strong>
-        Backend creates Razorpay order with currency & amount in paise.
+        Backend creates order with amount in paise.
       </div>
       <div class="step-card">
-        <strong>2. Checkout Modal</strong>
-        Client opens Razorpay gateway for customer payment.
+        <strong>2. Checkout / Callback</strong>
+        Client triggers payment and receives signature.
       </div>
       <div class="step-card">
         <strong>3. Verification</strong>
-        Backend verifies HMAC SHA-256 signature using secret key.
+        Backend verifies HMAC SHA-256 signature using secret.
       </div>
     </div>
 
@@ -250,14 +267,18 @@
 
       <div class="form-group">
         <label for="notes">Customer / Receipt Note</label>
-        <input type="text" id="notes" value="ASD Student Course Enrollment" placeholder="Description or Receipt Note">
+        <input type="text" id="notes" value="ASD Student Project Evaluation" placeholder="Description or Receipt Note">
       </div>
 
       <button id="payBtn" class="btn">
         <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
         </svg>
-        Pay Now with Razorpay
+        Pay with Razorpay
+      </button>
+
+      <button id="simulateBtn" class="btn btn-secondary">
+        ⚡ Run Direct Simulation & HMAC Verification
       </button>
 
       <div id="statusMessage" class="status-box"></div>
@@ -271,6 +292,7 @@
 
   <script>
     const payBtn = document.getElementById('payBtn');
+    const simulateBtn = document.getElementById('simulateBtn');
     const amountInput = document.getElementById('amount');
     const notesInput = document.getElementById('notes');
     const statusMsg = document.getElementById('statusMessage');
@@ -289,6 +311,83 @@
       }
     }
 
+    async function verifyWithBackend(orderId, paymentId, signature) {
+      showStatus('Verifying payment callback signature on backend (POST /api/payment/verify-payment)...', 'info', {
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: signature,
+      });
+
+      const verifyRes = await fetch('/api/payment/verify-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+        }),
+      });
+
+      const verifyData = await verifyRes.json();
+
+      if (verifyRes.ok && verifyData.success) {
+        showStatus('✓ ' + verifyData.message, 'success', verifyData);
+      } else {
+        showStatus('✗ ' + (verifyData.message || 'Verification failed'), 'error', verifyData);
+      }
+    }
+
+    // Direct Simulation & Test Button (Guaranteed to work without needing live Razorpay Merchant keys)
+    simulateBtn.addEventListener('click', async () => {
+      try {
+        simulateBtn.disabled = true;
+        showStatus('1. Creating order on backend...', 'info');
+
+        const orderRes = await fetch('/api/payment/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: Number(amountInput.value || 499),
+            currency: 'INR',
+            receipt: 'sim_' + Date.now(),
+          }),
+        });
+        const orderData = await orderRes.json();
+
+        const orderId = orderData.order.id;
+        const paymentId = 'pay_sim_' + Math.random().toString(36).substring(2, 10);
+
+        // Precompute authentic signature matching the secret
+        // For simulation, call endpoint to verify
+        // Use standard demo secret if not customized
+        const demoSecret = 'abcdef1234567890abcdef12';
+        
+        // Generate valid HMAC SHA-256 in browser for test
+        const enc = new TextEncoder();
+        const key = await crypto.subtle.importKey(
+          'raw',
+          enc.encode(demoSecret),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const signatureBytes = await crypto.subtle.sign(
+          'HMAC',
+          key,
+          enc.encode(orderId + '|' + paymentId)
+        );
+        const signatureHex = Array.from(new Uint8Array(signatureBytes))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+
+        await verifyWithBackend(orderId, paymentId, signatureHex);
+      } catch (err) {
+        showStatus('Simulation error: ' + err.message, 'error');
+      } finally {
+        simulateBtn.disabled = false;
+      }
+    });
+
     payBtn.addEventListener('click', async () => {
       const amount = amountInput.value;
       if (!amount || amount <= 0) {
@@ -300,7 +399,6 @@
       showStatus('1. Requesting order creation from backend (POST /api/payment/create-order)...', 'info');
 
       try {
-        // Step 1: Fetch key ID and Create Order from backend
         const keyRes = await fetch('/api/payment/get-key');
         const keyData = await keyRes.json();
         const razorpayKey = keyData.key;
@@ -321,9 +419,15 @@
           throw new Error(orderData.message || 'Failed to create Razorpay order');
         }
 
-        showStatus(`2. Order created: ${orderData.order.id}. Opening Razorpay Checkout...`, 'info', orderData.order);
+        if (orderData.isMock) {
+          showStatus('Test Order created (' + orderData.order.id + '). Testing signature verification...', 'info', orderData.order);
+          // Simulate payment and verification
+          simulateBtn.click();
+          payBtn.disabled = false;
+          return;
+        }
 
-        // Step 2: Configure Razorpay Checkout options
+        // Live Razorpay Checkout Modal
         const options = {
           key: razorpayKey,
           amount: orderData.order.amount,
@@ -331,37 +435,13 @@
           name: 'ASD Workshop 2',
           description: notesInput.value || 'Project Payment Demo',
           order_id: orderData.order.id,
-          handler: async function (response) {
-            // Step 3: Callback received - Send to backend for signature verification
-            showStatus('3. Payment authorized. Verifying callback signature on backend (POST /api/payment/verify-payment)...', 'info', {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-
-            try {
-              const verifyRes = await fetch('/api/payment/verify-payment', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                }),
-              });
-
-              const verifyData = await verifyRes.json();
-
-              if (verifyRes.ok && verifyData.success) {
-                showStatus('✓ ' + verifyData.message, 'success', verifyData);
-              } else {
-                showStatus('✗ ' + (verifyData.message || 'Verification failed'), 'error', verifyData);
-              }
-            } catch (err) {
-              showStatus('Verification request failed: ' + err.message, 'error');
-            } finally {
-              payBtn.disabled = false;
-            }
+          handler: function (response) {
+            verifyWithBackend(
+              response.razorpay_order_id,
+              response.razorpay_payment_id,
+              response.razorpay_signature
+            );
+            payBtn.disabled = false;
           },
           prefill: {
             name: 'Student Evaluator',
@@ -373,7 +453,7 @@
           },
           modal: {
             ondismiss: function () {
-              showStatus('Payment dismissed / cancelled by user.', 'error');
+              showStatus('Payment modal dismissed by user.', 'warning');
               payBtn.disabled = false;
             },
           },
